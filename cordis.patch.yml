@@ -1,0 +1,18 @@
+- insert:
+    - id: circle-hub
+      name: circle-hub-dsh
+      config:
+        # Set the deployed Hub's endpoint (loopback, as the Hub serves it) and
+        # either the token secret or the name of the environment variable that
+        # holds it. An empty url keeps the plugin loaded but unconnected.
+        url: ''
+        tokenEnv: ''
+        token: ''
+        # Where installed pack trees live; Circle and DSH both read ~/.agents/skills.
+        skillsRoot: '~/.agents/skills'
+        # Local tools (hub_skill_install/list/run) run publisher code: keep off until reviewed.
+        localTools:
+          enabled: false
+        # Plain variables for %NAME%; secrets come from the environment via secretEnv.
+        variables: {}
+        secretEnv: {}
