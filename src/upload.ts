@@ -75,6 +75,18 @@ async function readableFile(path: string): Promise<{ size: number } | null> {
   }
 }
 
+/** What the description of file_path gains for the model: the Hub serves clients that send a file and clients that do not, and this one does. */
+export const FILE_PATH_NOTE = "Give the local path of the file here: this client reads the file and sends its content. Never write the content or base64 yourself."
+
+/** The input schema as the model sees it: as the Hub publishes it, with the note on file_path. */
+export function modelSchema(toolName: string, schema: Record<string, unknown>): Record<string, unknown> {
+  const properties = schema['properties'] as Record<string, unknown> | undefined
+  const file = properties?.['file_path'] as Record<string, unknown> | undefined
+  if (toolName !== 'upload_file' || typeof file !== 'object' || file === null) return schema
+  const given = typeof file['description'] === 'string' ? `${file['description'].trim()} ` : ''
+  return { ...schema, properties: { ...properties, file_path: { ...file, description: `${given}${FILE_PATH_NOTE}` } } }
+}
+
 /**
  * Translate one tool call's arguments. Only upload_file's file_path is
  * transformed; every other argument (including future ones the Hub adds) is
