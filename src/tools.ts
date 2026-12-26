@@ -1,14 +1,14 @@
 // Registration of the discovered Hub tools on the harness ToolRuntime. The
 // model-facing names are the mcp-client naming contract, and the only argument
-// transformation is upload_file's file_path (local path to base64 content);
-// every other argument, including parameters the Hub adds later, is passed
+// transformation is upload_file's file_path (local path to base64 content),
+// which its description says too; every other argument, including parameters the Hub adds later, is passed
 // through untouched so the Hub stays the only validator.
 import type { Context } from '@deepseek-ai/cordis'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
 import { createMcpToolDefinition } from '@deepseek-ai/dsh-mcp-client'
 import type { Tool } from '@modelcontextprotocol/client'
 import { publicToolName } from './naming.ts'
-import { translateArguments } from './upload.ts'
+import { modelSchema, translateArguments } from './upload.ts'
 
 export interface ToolCallExecution {
   signal?: AbortSignal
@@ -37,7 +37,7 @@ export function registerHubTools(options: HubToolBridge, tools: readonly Tool[])
         name,
         rawName: tool.name,
         description: tool.description ?? '',
-        inputSchema: tool.inputSchema as Record<string, unknown>,
+        inputSchema: modelSchema(tool.name, tool.inputSchema as Record<string, unknown>),
         outputSchema: tool.outputSchema,
         taskRequired: tool.execution?.taskSupport === 'required',
         call: async (args, execution) => {

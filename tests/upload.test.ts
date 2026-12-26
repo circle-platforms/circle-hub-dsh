@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { base64Bytes, isCanonicalBase64, translateArguments, translateUploadValue, UploadError } from '../src/upload.ts'
+import { base64Bytes, FILE_PATH_NOTE, isCanonicalBase64, modelSchema, translateArguments, translateUploadValue, UploadError } from '../src/upload.ts'
 
 async function scratch(): Promise<{ dir: string; cleanup: () => Promise<void> }> {
   const dir = await mkdtemp(join(tmpdir(), 'circle-hub-dsh-upload-'))
@@ -72,6 +72,14 @@ test('only upload_file arguments are translated; everything else passes through'
   const passthrough = { file_path: Buffer.from('x').toString('base64'), media_type: 'text/markdown', future: 'kept' }
   const translated = await translateArguments('upload_file', passthrough, 1024)
   assert.deepEqual(translated, passthrough)
+})
+
+test('the model reads that file_path takes a path here, and the rest of a schema stays as the Hub publishes it', () => {
+  const published = { type: 'object', properties: { file_path: { type: 'string', contentEncoding: 'base64', description: 'The file.' }, name: { type: 'string' } } }
+  const shown = modelSchema('upload_file', published) as typeof published
+  assert.deepEqual(shown, { ...published, properties: { ...published.properties, file_path: { ...published.properties.file_path, description: `The file. ${FILE_PATH_NOTE}` } } })
+  assert.equal(published.properties.file_path.description, 'The file.', 'the schema of the Hub is not changed')
+  assert.equal(modelSchema('get_nodes', published), published)
 })
 
 test('base64 helpers agree on the canonical form', () => {
